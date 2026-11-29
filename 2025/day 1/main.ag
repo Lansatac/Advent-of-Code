@@ -1,0 +1,28 @@
+
+import std.file
+import std.string
+
+def main():() {
+    printl(readFile("input.txt")!.solve())
+}
+
+def solve(input:String):Int {
+    val (_, zeros) = input.lines()
+        .map(line => splitWhile(line, c => c == 'L' || c == 'R'))
+        .map(((dir, digits)) => {
+            val n = parseInt(digits) ?? panic("bad number: " ~ digits)
+            match dir { "L" => -n; "R" => n; _ => panic("bad direction: " ~ dir) }
+        })
+        .array()
+        .fold((50, 0), ((pos, count), move) => {
+            val next = (pos + move) % 100
+            (next, if next == 0 => count + 1 else count)
+        })
+    zeros
+}
+
+test "test case" {
+    val case = "L68\nL30\nR48\nL5\nR60\nL55\nL1\nL99\nR14\nL82"
+
+    expect(solve(case) == 3)
+}
