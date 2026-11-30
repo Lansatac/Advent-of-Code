@@ -1,28 +1,61 @@
 
 import std.file
 import std.string
+import std.math
 
 def main():() {
-    printl(readFile("input.txt")!.solve())
+    val input = readFile("input.txt")!
+    printl("part one: {input.part_one()}")
+    printl("part two: {input.part_two()}")
 }
 
-def solve(input:String):Int {
-    val (_, zeros) = input.lines()
-        .map(line => splitWhile(line, c => c == 'L' || c == 'R'))
+def parseDirections(input: String): [Int] {
+    input.lines()
+        .map(line => splitWhile(line, c => c == 'L' || c == 'R'))// [('L', '12'), ...]
         .map(((dir, digits)) => {
             val n = parseInt(digits) ?? panic("bad number: " ~ digits)
             match dir { "L" => -n; "R" => n; _ => panic("bad direction: " ~ dir) }
-        })
+        }) // [15, -3, ...]
         .array()
+}
+
+def part_one(input:String):Int {
+    val (_, zeros) = input.parseDirections()
         .fold((50, 0), ((pos, count), move) => {
-            val next = (pos + move) % 100
+            val next = ((pos + move) % 100 + 100) % 100
             (next, if next == 0 => count + 1 else count)
         })
     zeros
 }
 
-test "test case" {
-    val case = "L68\nL30\nR48\nL5\nR60\nL55\nL1\nL99\nR14\nL82"
+def part_two(input:String): Int {
+        val (_, zeros) = input.parseDirections()
+        .fold((50, 0), ((pos, count), move) => {
+            val next = ((pos + move) % 100 + 100) % 100
+            val extraTimes = move / 100
+            val adjustedMove = move - (extraTimes * 100)
+            val sweepsPastZero = abs(extraTimes) + (if pos != 0 && adjustedMove + pos <= 0 || adjustedMove + pos >= 100 => 1 else 0)
+            (next, count + sweepsPastZero)
+        })
+    zeros
+}
 
-    expect(solve(case) == 3)
+def abs(num: Int): Int => if num < 0 => num * -1 else num
+def sign(num: Int): Int => if num < 0 => -1 else 1
+
+val test_data: String = "L68\nL30\nR48\nL5\nR60\nL55\nL1\nL99\nR14\nL82"
+
+test "part one" {
+    expect(part_one(test_data) == 3)
+}
+
+test "part two" {
+    expect(part_two(test_data) == 6)
+}
+
+
+test "multiple loops" {
+    val loop_data: String = "L501\nR152\nL102"
+    printl((501 - 50) / 100)
+    expect(part_two(loop_data) == 9)
 }
