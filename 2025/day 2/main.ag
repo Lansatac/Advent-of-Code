@@ -1,0 +1,74 @@
+
+import std.file
+import std.string
+import std.math
+
+def main():() {
+    val ids = readFile("input.txt")!.ids().array()
+    printl("part one: {ids.part_one()}")
+    printl("part one: {ids.part_two()}")
+}
+
+def ids(input: String): Range<Int> => input.split(",") // ["11-22","95-115",...]
+        .map(idStr=> {
+            val split = idStr.split("-")
+            (parseInt(split[0])!, parseInt(split[1])!)
+        }) // [(11,22),(95,115)],...]
+        .flatMap(((low, high))=>(low..high + 1)) // [11, 12, 13, ...]
+
+
+def part_one(input: Range<Int>): Int => input
+    .filter(n=> {
+        val digits = digits(n)
+        digits % 2 == 0 && repeats(n, digits/2)
+    })
+    .array()
+    .fold(0, (agg, curr)=>agg + curr)
+
+def part_two(input:Range<Int>): Int => 0
+
+// if X is a number and k is the number of digits / 2,
+// (X * 10ᵏ + X) doubles a number -> 60 + 6 = 66, 6400 + 64 = 6464
+// so if we reverse formula and it is 0, then the number is a double:
+// 0 == n / (10ᵏ + 1)
+def repeats(num:Int, length:Int): Bool => num % (10.powInt(length) + 1) == 0
+
+test "repeats" {
+    expect(repeats(11, 1) == true)
+    expect(repeats(1111, 2) == true)
+    expect(repeats(6464, 2) == true)
+    expect(repeats(123123, 3) == true)
+    expect(repeats(110, 3) == false)
+}
+
+def digits(num: Int): Int {
+    if num == 0 => return 1
+    mutable val digits = 0
+    mutable val remaining = num
+    while remaining != 0 {
+        digits += 1
+        remaining /= 10
+    }
+    digits
+}
+
+test "digits" {
+    expect(digits(0) == 1)
+    expect(digits(10) == 2)
+    expect(digits(100) == 3)
+    
+    expect(digits(15) == 2)
+    expect(digits(90) == 2)
+    expect(digits(101) == 3)
+}
+
+val example: String = "11-22,95-115,998-1012,1188511880-1188511890,222220-222224,1698522-1698528,446443-446449,38593856-38593862,565653-565659,824824821-824824827,2121212118-2121212124"
+test "part 1" {
+
+    expect(1227775554 == part_one(example.ids()))
+}
+
+test "part 2" {
+
+    expect(4174379265 == part_two(example.ids()))
+}
