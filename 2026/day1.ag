@@ -3,27 +3,35 @@ import std.file
 import std.string
 
 def main():Unit {
-    val input = parseFile("input/day1.example.txt")
+    val input = parseFile("input/day1.txt")
     printl("part one: {part_one(input)}")
     printl("part two: {part_two(input)}")
 }
 
-def parseFile(path: String): [Int] => 
+def parseFile(path: String): [Int:Int] => 
     readFile(path)!
         .lines()
         .map((line:String) => parseInt(line)!)
-        .array()
-
-def part_one(input: [Int]): Int =>
-    input
         .fold([:], (numCounts: Dictionary<Int, Int>, num) => numCounts.update(num, 0, x=> x + 1))
+
+def part_one(input: [Int:Int]): Int =>
+    input
         .sortedBy(((_, count)) => Descending(count))
         .take(3)
         .fold(1, (product, (num, _))=>product * num)
 
-def part_two(input: [Int]): Int => 0
+def part_two(input: [Int:Int]): Int =>
+    input
+        .sortedBy(((_, count)) => count)
+        .take(3)
+        .fold(1, (product, (num, _))=>product * num)
 
-test "example" {
+test "part 1 example" {
     val input = parseFile("input/day1.example.txt")
     expect(part_one(input) == 186276)
+}
+
+test "part 2 example" {
+    val input = parseFile("input/day1.example.txt")
+    expect(part_two(input) == 193050)
 }
