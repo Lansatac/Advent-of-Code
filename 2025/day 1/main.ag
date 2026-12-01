@@ -4,7 +4,7 @@ import std.string
 import std.math
 
 def main():() {
-    val input = readFile("input.txt")!
+    val input = readFile("input.txt")!.parseDirections().array()
     printl("part one: {input.part_one()}")
     printl("part two: {input.part_two()}")
 }
@@ -19,8 +19,8 @@ def parseDirections(input: String): [Int] {
         .array()
 }
 
-def part_one(input:String):Int {
-    val (_, zeros) = input.parseDirections()
+def part_one(input:[Int]):Int {
+    val (_, zeros) = input
         .fold((50, 0), ((pos, count), move) => {
             val next = ((pos + move) % 100 + 100) % 100
             (next, if next == 0 => count + 1 else count)
@@ -28,15 +28,15 @@ def part_one(input:String):Int {
     zeros
 }
 
-def part_two(input:String): Int {
-        val (_, zeros) = input.parseDirections()
-        .fold((50, 0), ((pos, count), move) => {
-            val next = ((pos + move) % 100 + 100) % 100
-            val extraTimes = move / 100
-            val adjustedMove = move - (extraTimes * 100)
-            val sweepsPastZero = abs(extraTimes) + (if pos != 0 && adjustedMove + pos <= 0 || adjustedMove + pos >= 100 => 1 else 0)
-            (next, count + sweepsPastZero)
-        })
+def part_two(input:[Int]): Int {
+    val (_, zeros) = input
+    .fold((50, 0), ((pos, count), move) => {
+        val next = ((pos + move) % 100 + 100) % 100
+        val extraTimes = move / 100
+        val adjustedMove = move - (extraTimes * 100)
+        val sweepsPastZero = abs(extraTimes) + (if pos != 0 && adjustedMove + pos <= 0 || adjustedMove + pos >= 100 => 1 else 0)
+        (next, count + sweepsPastZero)
+    })
     zeros
 }
 
