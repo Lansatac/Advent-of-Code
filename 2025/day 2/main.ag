@@ -6,39 +6,68 @@ import std.math
 def main():() {
     val ids = readFile("input.txt")!.ids().array()
     printl("part one: {ids.part_one()}")
-    printl("part one: {ids.part_two()}")
+    printl("part two: {ids.part_two()}")
 }
 
-def ids(input: String): Range<Int> => input.split(",") // ["11-22","95-115",...]
+def ids(input: String): Range<DigitBlock> => input.split(",") // ["11-22","95-115",...]
         .map(idStr=> {
             val split = idStr.split("-")
             (parseInt(split[0])!, parseInt(split[1])!)
         }) // [(11,22),(95,115)],...]
-        .flatMap(((low, high))=>(low..high + 1)) // [11, 12, 13, ...]
+        .map(((low, high))=> byDigitCount(low, high))
+        .flatten()
 
 
-def part_one(input: Range<Int>): Int => input
-    .filter(n=> {
-        val digits = digits(n)
-        digits % 2 == 0 && repeats(n, digits/2)
-    })
+type DigitBlock(digits:Int, low:Int, high:Int)
+// (digits, low, high) for each digit count the range spans
+def byDigitCount(low: Int, high: Int): [DigitBlock] {
+    mutable val pieces: [DigitBlock] = []
+    for d in digits(low)..digits(high) + 1 {
+        val lo = max(low, 10.pow(d - 1))
+        val hi = min(high, 10.pow(d) - 1)
+        pieces ~= [DigitBlock(d, lo, hi)]
+    }
+    pieces
+}
+
+def part_one(input: Range<DigitBlock>): Int => input
+    .filter(block=>block.digits % 2 == 0)
+    .map(block => (block.low..block.high+1).filter(n=> repeats(n, block.digits/2)))
+    .flatten()
     .array()
     .fold(0, (agg, curr)=>agg + curr)
 
-def part_two(input:Range<Int>): Int => 0
+def part_two(input:Range<DigitBlock>): Int => input
+    .map(block => (block.low..block.high+1).filter(n => {
+        for digits in 1..block.digits/2 + 1 {
+            if repeats(n, block.digits/2) => {return true}
+        }
+        return false
+        }))
+    .flatten()
+    .array()
+    .fold(0, (agg, curr)=>agg + curr)
 
 // if X is a number and k is the number of digits / 2,
 // (X * 10ᵏ + X) doubles a number -> 60 + 6 = 66, 6400 + 64 = 6464
 // so if we reverse formula and it is 0, then the number is a double:
 // 0 == n / (10ᵏ + 1)
-def repeats(num:Int, length:Int): Bool => num % (10.powInt(length) + 1) == 0
+def repeats(num:Int, length:Int): Bool => num % (10.pow(length) + 1) == 0
+
+//def repeats(num:Int, length:Int): Bool => num % (10.pow(length) + 1) == 0
 
 test "repeats" {
     expect(repeats(11, 1) == true)
     expect(repeats(1111, 2) == true)
+    expect(repeats(1111, 1) == true)
     expect(repeats(6464, 2) == true)
     expect(repeats(123123, 3) == true)
     expect(repeats(110, 3) == false)
+
+    expect(repeats(232323, 3) == true)
+    expect(repeats(232323, 2) == true)
+    expect(repeats(232323, 1) == true)
+    expect(repeats(555, 1) == true)
 }
 
 def digits(num: Int): Int {
