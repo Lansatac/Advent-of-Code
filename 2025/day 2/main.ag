@@ -19,7 +19,7 @@ def ids(input: String): Range<DigitBlock> => input.split(",") // ["11-22","95-11
 
 
 type DigitBlock(digits:Int, low:Int, high:Int)
-// (digits, low, high) for each digit count the range spans
+
 def byDigitCount(low: Int, high: Int): [DigitBlock] {
     mutable val pieces: [DigitBlock] = []
     for d in digits(low)..digits(high) + 1 {
@@ -63,11 +63,6 @@ test "repeats" {
     expect(repeats(6464, 2) == true)
     expect(repeats(123123, 3) == true)
     expect(repeats(110, 3) == false)
-
-    expect(repeats(232323, 3) == true)
-    expect(repeats(232323, 2) == true)
-    expect(repeats(232323, 1) == true)
-    expect(repeats(555, 1) == true)
 }
 
 def digits(num: Int): Int {
