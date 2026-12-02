@@ -2,7 +2,10 @@
 import std.file
 import std.string
 
-type Waypoint = Red | Orange | Yellow | Green | Blue | Violet
+type Waypoint = Orange | Yellow | Green | Blue | Violet | Red
+
+def compare(a: Waypoint, b: Waypoint): Ordering => derivedCompare(b, a)
+conform Waypoint: Ord
 
 def main():Unit {
     val input = readFile("input/day2.txt")!.parsePath()
@@ -43,7 +46,17 @@ def part_one(input: [Waypoint]): Int {
     total
 }
 
-def part_two(input: [Waypoint]): Int => 0
+def part_two(input: [Waypoint]): Int { 
+    val (total, _) = input
+        .sortedBy(wp => wp)
+        .fold((0,Red), ((traveled, last), next) => {
+            val nextDistance = distance(next)
+            val lastDistance = distance(last)
+            val distanceToTravel = if nextDistance > lastDistance => nextDistance - lastDistance else (6 - lastDistance) + nextDistance
+            (traveled + distanceToTravel, next)
+        })
+    total
+}
 
 
 test "simple" {
@@ -63,5 +76,8 @@ test "part 1 example" {
 }
 
 test "part 2 example" {
-    expect(part_two("".parsePath()) == 0)
+    expect(part_two("rybryb".parsePath()) == 32)
+    expect(part_two("vrvbvg".parsePath()) == 33)
+    expect(part_two("groovyyoyo".parsePath()) == 55)
+    expect(part_two("roygbvroygbvroygbv".parsePath()) == 103)
 }
