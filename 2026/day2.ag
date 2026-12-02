@@ -1,0 +1,67 @@
+
+import std.file
+import std.string
+
+type Waypoint = Red | Orange | Yellow | Green | Blue | Violet
+
+def main():Unit {
+    val input = readFile("input/day2.txt")!.parsePath()
+    printl("part one: {part_one(input)}")
+    printl("part two: {part_two(input)}")
+}
+
+def parsePath(path: String): [Waypoint] => 
+    path
+    .map(char => match char {
+        'r' => Red
+        'o' => Orange
+        'y' => Yellow
+        'g' => Green
+        'b' => Blue
+        'v' => Violet
+        _   => panic("Invalid character in input")
+    }).array()
+
+def distance(wp: Waypoint): Int =>
+    match wp {
+        Red => 1
+        Orange => 2
+        Yellow => 3
+        Green => 4
+        Blue => 5
+        Violet => 6
+    }
+
+def part_one(input: [Waypoint]): Int {
+    val (total, _) = input
+        .fold((0,Red), ((traveled, last), next) => {
+            val nextDistance = distance(next)
+            val lastDistance = distance(last)
+            val distanceToTravel = if nextDistance > lastDistance => nextDistance - lastDistance else (6 - lastDistance) + nextDistance
+            (traveled + distanceToTravel, next)
+        })
+    total
+}
+
+def part_two(input: [Waypoint]): Int => 0
+
+
+test "simple" {
+    expect(part_one("r".parsePath()) == 6)
+    expect(part_one("vv".parsePath()) == 11)
+    expect(part_one("rr".parsePath()) == 12)
+    expect(part_one("rb".parsePath()) == 10)
+    expect(part_one("or".parsePath()) == 6)
+    expect(part_one("vvv".parsePath()) == 17)
+}
+
+test "part 1 example" {
+    expect(part_one("obbvb".parsePath()) == 16)
+    expect(part_one("roygbv".parsePath()) == 11)
+    expect(part_one("vbgyor".parsePath()) == 30)
+    expect(part_one("vvvvvv".parsePath()) == 35)
+}
+
+test "part 2 example" {
+    expect(part_two("".parsePath()) == 0)
+}
