@@ -1,0 +1,148 @@
+
+import std.file
+import std.string
+
+type GridEntry = Empty | Tree
+
+def main():Unit {
+    val input = readFile("input/day3.txt")!.parseGrid()
+    printl("part one: {part_one(input)}")
+    printl("part two: {part_two(input)}")
+}
+
+def parseGrid(grid: String): [[GridEntry]] => 
+    grid
+    .lines()
+    .map(line => line
+        .map(char => match char {
+            '.' => Empty
+            '#' => Tree
+            _   => panic("Invalid character in input")
+        }).array()
+    ).array()
+
+test "parseGrid example" {
+    mutable val grid = "#...#\n"
+               grid ~= ".....\n"
+               grid ~= ".....\n"
+               grid ~= ".....\n"
+               grid ~= "#...#\n"
+    val parsed = grid.parseGrid()
+    expect(parsed == [[Tree, Empty, Empty, Empty, Tree],
+                      [Empty, Empty, Empty, Empty, Empty],
+                      [Empty, Empty, Empty, Empty, Empty],
+                      [Empty, Empty, Empty, Empty, Empty],
+                      [Tree, Empty, Empty, Empty, Tree]])
+}
+
+
+def part_one(input: [[GridEntry]]): Int => checkGrid(input)
+
+def checkGrid(input: [[GridEntry]]): Int {
+    mutable val boxen = 0
+    for boxSize in 1..input.length() {
+        for topLeftRow in 0..input.length() - boxSize {
+            for topLeftCol in 0..input[0].length() - boxSize {
+                if checkBox(input, topLeftRow, topLeftCol, boxSize) {
+                    boxen += 1
+                }
+            }
+        }
+    }
+    boxen
+}
+
+def checkBox(input: [[GridEntry]], topLeftRow: Int, topLeftCol: Int, boxSize: Int): Bool {
+    input[topLeftRow][topLeftCol] == Tree
+    && input[topLeftRow + boxSize][topLeftCol] == Tree
+    && input[topLeftRow][topLeftCol + boxSize] == Tree
+    && input[topLeftRow + boxSize][topLeftCol + boxSize] == Tree
+}
+
+
+def part_two(input: [[GridEntry]]): Int => 0
+
+test "example 1" {
+    mutable val grid = "#...#\n"
+               grid ~= ".....\n"
+               grid ~= ".....\n"
+               grid ~= ".....\n"
+               grid ~= "#...#\n"
+    expect(part_one(grid.parseGrid()) == 1)
+}
+
+test "example 2" {
+    mutable val grid = ".#..#\n"
+               grid ~= ".....\n"
+               grid ~= ".....\n"
+               grid ~= ".#..#\n"
+               grid ~= ".....\n"
+    expect(part_one(grid.parseGrid()) == 1)
+}
+
+
+test "example 3" {
+    mutable val grid = ".....\n"
+               grid ~= ".....\n"
+               grid ~= ".##..\n"
+               grid ~= ".##..\n"
+               grid ~= ".....\n"
+    expect(part_one(grid.parseGrid()) == 1)
+}
+
+
+test "example 4" {
+    mutable val grid = "#.###\n"
+               grid ~= ".##.#\n"
+               grid ~= "##.##\n"
+               grid ~= ".#.#.\n"
+               grid ~= ".##.#\n"
+    expect(part_one(grid.parseGrid()) == 1)
+}
+
+test "example all trees" {
+    mutable val grid = "#####\n"
+               grid ~= "#####\n"
+               grid ~= "#####\n"
+               grid ~= "#####\n"
+               grid ~= "#####\n"
+    expect(part_one(grid.parseGrid()) == 30)
+}
+
+test "part 2 example 1" {
+    mutable val grid = "#...#\n"
+               grid ~= ".....\n"
+               grid ~= ".....\n"
+               grid ~= ".....\n"
+               grid ~= "#...#\n"
+    expect(part_two(grid.parseGrid()) == 1)
+}
+
+test "part 2 example 2" {
+    mutable val grid = ".#...\n"
+               grid ~= "....#\n"
+               grid ~= ".....\n"
+               grid ~= "#....\n"
+               grid ~= "...#.\n"
+    expect(part_two(grid.parseGrid()) == 1)
+}
+
+test "part 2 example 3" {
+    mutable val grid = "..#..\n"
+               grid ~= ".....\n"
+               grid ~= "#...#\n"
+               grid ~= ".....\n"
+               grid ~= "..#..\n"
+    expect(part_two(grid.parseGrid()) == 1)
+}
+
+test "example all trees rotated" {
+    mutable val grid = "#######\n"
+               grid ~= "#######\n"
+               grid ~= "#######\n"
+               grid ~= "#######\n"
+               grid ~= "#######\n"
+               grid ~= "#######\n"
+               grid ~= "#######\n"
+    expect(part_two(grid.parseGrid()) == 196)
+}
