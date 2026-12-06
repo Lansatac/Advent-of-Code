@@ -1,16 +1,22 @@
 
 import std.file
 import std.string
+import std.set
 import std.regex
 
-type Light(id:Int, connections:[Int:Unit])
+type Light(id: Int, connections: Set<Int>)
+type Pos2d(x: Int, y: Int)
+type Known(id: Int, pos: Pos2d)
 
-def opString(light: Light): String => "{light.id}-{light.connections.keys().map(id=>String(id)).join(",")}"
+def opAdd(a:Pos2d, b:Pos2d): Pos2d => Pos2d(a.x + b.x, a.y + b.y)
+def opSub(a:Pos2d, b:Pos2d): Pos2d => Pos2d(a.x - b.x, a.y - b.y)
+
+def opString(light: Light): String => "{light.id}-{light.connections.map(id=>String(id)).join(",")}"
 
 def main():Unit {
-    val input = readFile("input/day6.txt")!.parse()
+    val input = readFile("input/day6.txt")!.parse().connect()
     printl("part one: {part_one(input)}")
-    printl("part two: {part_two(input)}")
+    printl("part two: {part_two(input, [Known(1, Pos2d(47,30)), Known(2, Pos2d(29,59)), Known(3, Pos2d(56,35))], 2026)}")
 }
 
 def parse(input: String): [Light] {
@@ -18,7 +24,7 @@ def parse(input: String): [Light] {
         .lines()
         .map(line=>{
             val (id, connStr) = line.splitOnce("-")!
-            Light(parseInt(id)!, connStr.split(",").map(x=>(parseInt(x)!, ())).dictionary())
+            Light(parseInt(id)!, connStr.split(",").map(x=>parseInt(x)!).set())
     }).array()
 }
 
@@ -34,25 +40,100 @@ def findCenter(lights: Dictionary<Int, Light>):Int {
 }
 
 def unvisited(light: Light, lights: Dictionary<Int, Light>) : [Int] {
-    light.connections.keys().filter(connId=>lights.contains(connId)).array()
+    light.connections.filter(connId=>lights.contains(connId)).array()
 }
 
 def connect(lights: [Light]): Dictionary<Int, Light> {
     mutable val connectionMap:Dictionary<Int, Light> = lights.map(l=>(l.id, l)).dictionary()
     for light in lights {
-        for connection in light.connections.keys() {
-            connectionMap = connectionMap.update(connection, Light(connection, [:]), l => l)
+        for connection in light.connections {
+            connectionMap = connectionMap.update(connection, Light(connection, set<Int>()), l => l)
             val existing = connectionMap[connection]!
-            connectionMap[connection] = existing with (connections = existing.connections.update(light.id, (), _ => ()))
+            connectionMap[connection] = existing with (connections = existing.connections.add(light.id))
         }
     }
     connectionMap
 }
 
 
-def part_one(input: [Light]): Int => findCenter(input.connect())
+def part_one(input: Dictionary<Int, Light>): Int => findCenter(input)
 
-def part_two(input: [Light]): Int => 0
+def part_two(input: Dictionary<Int, Light>, known: [Known], target: Int): Pos2d { 
+
+    val coordinates = calcCoords(input)
+
+    //try out all possible grid orientations
+    for swap in [false, true] {
+        for sx in [1, -1] {
+            for sy in [1, -1] {
+                val orient = (p: Pos2d) => {
+                    val (a, b) = if swap => (p.y, p.x) else (p.x, p.y)
+                    Pos2d(sx * a, sy * b)
+                }
+                val knownPos = known.map(k => orient(coordinates[k.id]!)).array()
+
+                val knownOffset1 = known[1].pos - known[0].pos
+                val knownOffset2 = known[2].pos - known[0].pos
+                val calcOffset1 = knownPos[1] - knownPos[0]
+                val calcOffset2 = knownPos[2] - knownPos[0]
+
+                if knownOffset1 == calcOffset1 && knownOffset2 == calcOffset2 {
+                    val offset = known[0].pos - knownPos[0]
+                    return orient(coordinates[target]!) + offset
+                }
+            }
+        }
+    }
+    
+    panic("No position found")
+}
+
+def calcCoords(lights: Dictionary<Int, Light>): Dictionary<Int, Pos2d> {
+    //Find an arbitrary corner to start from
+    val corners = lights.values().filter(l => l.connections.length() == 2).array()
+    //Calculate the distances from that corner
+    val fromA = lights.distancesFrom(corners.first()!.id)
+    //pick one of the other two adjascent corners
+    val cornerB = corners.rest().array().sortedBy(c => fromA[c.id]!).first()!
+    //calculate the distances from that corner
+    val fromB = lights.distancesFrom(cornerB.id)
+
+    val sideLength = fromA[cornerB.id]! +1
+
+    mutable val coordinates: Dictionary<Int, Pos2d> = [:]
+    for light in lights.keys() {
+        val dA = fromA[light]!
+        val dB = fromB[light]!
+        val x = (dA - dB + sideLength - 1)/2
+        val y = (dA + dB - sideLength + 1)/2
+        coordinates[light] = Pos2d(x,y)
+    }
+    coordinates
+}
+
+def printGrid(grid: Dictionary<Pos2d, Int>, sideLength:Int): Unit {
+    printl("grid size: {sideLength * sideLength}")
+    for i in 0..(sideLength * sideLength) {
+        print("|{grid[Pos2d(i % sideLength, i / sideLength)]!}|")
+        if i % sideLength == sideLength - 1 { printl("") }
+    }
+}
+
+def distancesFrom(lights: Dictionary<Int, Light>, start: Int): Dictionary<Int, Int> {
+    mutable val distances: Dictionary<Int, Int> = [start: 0]
+    mutable val queue: [Int] = [start]
+    while queue.next() is Some((head, rest)) {
+        queue = rest
+        val d = distances[head]!
+        for neighbor in lights[head]!.connections {
+            if !distances.contains(neighbor) {
+                distances[neighbor] = d + 1
+                queue ~= [neighbor]
+            }
+        }
+    }
+    distances
+}
 
 val example: String = 
     "7-8\n"~
@@ -64,5 +145,10 @@ val example: String =
     "8-3"
 
 test "part 1 example" {
-    expect(part_one(example.parse()) == 6)
+    expect(part_one(example.parse().connect()) == 6)
+}
+
+
+test "part 2 example" {
+    expect(part_two(example.parse().connect(), [Known(1, Pos2d(11,20)), Known(2,Pos2d(10,22)), Known(3, Pos2d(12,20))], 7) == Pos2d(12,22))
 }
