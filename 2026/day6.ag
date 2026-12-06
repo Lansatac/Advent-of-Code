@@ -1,0 +1,68 @@
+
+import std.file
+import std.string
+import std.regex
+
+type Light(id:Int, connections:[Int:Unit])
+
+def opString(light: Light): String => "{light.id}-{light.connections.keys().map(id=>String(id)).join(",")}"
+
+def main():Unit {
+    val input = readFile("input/day6.txt")!.parse()
+    printl("part one: {part_one(input)}")
+    printl("part two: {part_two(input)}")
+}
+
+def parse(input: String): [Light] {
+    input
+        .lines()
+        .map(line=>{
+            val (id, connStr) = line.splitOnce("-")!
+            Light(parseInt(id)!, connStr.split(",").map(x=>(parseInt(x)!, ())).dictionary())
+    }).array()
+}
+
+def findCenter(lights: Dictionary<Int, Light>):Int {
+    if(lights.length() == 1) {
+        val (_, center) = lights.array()[0]
+        return center.id
+    }
+    findCenter(lights
+                .filter(((_, light))=>light.unvisited(lights).length() == 4)
+                .dictionary())
+    
+}
+
+def unvisited(light: Light, lights: Dictionary<Int, Light>) : [Int] {
+    light.connections.keys().filter(connId=>lights.contains(connId)).array()
+}
+
+def connect(lights: [Light]): Dictionary<Int, Light> {
+    mutable val connectionMap:Dictionary<Int, Light> = lights.map(l=>(l.id, l)).dictionary()
+    for light in lights {
+        for connection in light.connections.keys() {
+            connectionMap = connectionMap.update(connection, Light(connection, [:]), l => l)
+            val existing = connectionMap[connection]!
+            connectionMap[connection] = existing with (connections = existing.connections.update(light.id, (), _ => ()))
+        }
+    }
+    connectionMap
+}
+
+
+def part_one(input: [Light]): Int => findCenter(input.connect())
+
+def part_two(input: [Light]): Int => 0
+
+val example: String = 
+    "7-8\n"~
+    "6-9,8\n"~
+    "1-4,6\n"~
+    "5-7,6,2\n"~
+    "9-2,4\n"~
+    "3-1\n"~
+    "8-3"
+
+test "part 1 example" {
+    expect(part_one(example.parse()) == 6)
+}
