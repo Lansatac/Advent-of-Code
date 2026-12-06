@@ -1,0 +1,95 @@
+
+import std.file
+import std.string
+
+type Code = Unknown | Red | Orange | Yellow | Green | Blue | Violet
+
+def main():Unit {
+    val input = readFile("input/day4.txt")!.parse()
+    printl("part one: {part_one(input)}")
+    printl("part two: {part_two(input)}")
+}
+
+def parse(input: String): [[Code]] => 
+    input
+    .lines()
+    .map(line => line
+        .map(char => match char {
+            'r' => Red
+            'o' => Orange
+            'y' => Yellow
+            'g' => Green
+            'b' => Blue
+            'v' => Violet
+            '?' => Unknown
+            _   => panic("Invalid character in input")
+        }).array())
+        .array()
+
+def createShortestBarcode(input: [Code]): [Code] => {
+    val indicies = input.enumerate().filter(((_,c))=>!(c is Unknown)).array()
+    if indicies.length() == 0 {return [Unknown]}
+    for barcodeLength in 1 .. input.length() + 1 {
+        val answer = tryLength(barcodeLength, indicies)
+        if answer == None { continue }
+        return answer!
+    }
+    panic("no answer found!")
+}
+
+def tryLength(barcodeLength:Int, indicies: [(Int, Code)]): [Code]? {
+    mutable val candidates: [Int:Code] = [:]
+    for (i, code) in indicies {
+        val testIndex = i % barcodeLength
+        if candidates[testIndex] == None {
+            candidates[testIndex] = code
+        }
+        if candidates[testIndex] != code {
+            return None
+        }
+    }
+    val final = candidates
+    return (0..barcodeLength).fold([], (code:[Code], i)=>code ~ [final[i]??Unknown]).array()
+}
+
+def part_one(input: [[Code]]): Int =>
+    input
+        .map(createShortestBarcode)
+        .map(barcode => barcode.length())
+        .fold(0, (acc, length) => acc + length)
+
+def part_two(input: [[Code]]): Int =>
+    input
+        .flatten()
+        .array()
+        .createShortestBarcode()
+        .length()
+
+test "part 1 example 1" {
+    expect(part_one("rgbrgbrgbr".parse()) == 3)
+}
+
+test "part 1 example 2" {
+    expect(part_one("?rv".parse()) == 2)
+}
+
+test "part 1 example 3" {
+    expect(part_one("o??v???y".parse()) == 5)
+}
+
+test "part 1 example 4" {
+    expect(part_one("??bg?v??".parse()) == 4)
+}
+
+test "part 1 example 5" {
+    expect(part_one("??b?????".parse()) == 1)
+}
+
+test "part 1 example 6" {
+    expect(part_one("???".parse()) == 1)
+}
+
+
+test "exact" {
+    expect(part_one("rg".parse()) == 2)
+}
