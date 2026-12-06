@@ -1,0 +1,119 @@
+
+import std.file
+import std.string
+import std.regex
+
+type Button = Literal(value:Int) | Multiply(operand:Int) | Divide(operand:Int) | Replace(from:String, to:String) | ToOctal | Backspace
+
+def opString(button: Button): String => match button {
+    Literal(value) => "[{value}]"
+    Multiply(operand) => "[*{operand}]"
+    Divide(operand) => "[/{operand}]"
+    Replace(from, to) => "[{from}->{to}]"
+    ToOctal => "[oct]"
+    Backspace => "[bksp]"
+}
+
+def main():Unit {
+    val input = readFile("input/day5.txt")!.parse()
+    printl("part one: {part_one(input)}")
+    printl("part two: {part_two(input)}")
+}
+
+def parse(input: String): [Button] {
+    val button = regex("\\[([^\\]]*)\\]")!
+    val number = regex("^(\\d+)$")!
+    val multiply = regex("^\\*(\\d+)$")!
+    val divide = regex("^/(\\d+)$")!
+    val replace = regex("^(\\d+)->(\\d+)$")!
+    def int(s: String?): Int => parseInt(s!)!
+
+    input.findAll(button).map(b => {
+        val op = b[1]!
+        if op == "oct" => ToOctal
+        else if op == "bksp" => Backspace
+        else if val m = op.find(multiply) => Multiply(int(m[1]))
+        else if val m = op.find(divide) => Divide(int(m[1]))
+        else if val m = op.find(replace) => Replace(m[1]!, m[2]!)
+        else if val m = op.find(number) => Literal(int(m[1]))
+        else panic("bad button [{op}]")
+    }).array()
+}
+
+val example: String = "[9] [*9] [/2] [1->9] [oct] [bksp]"
+
+test "parse example" {
+    val input = example.parse()
+    expect(input == [Literal(9), Multiply(9), Divide(2), Replace("1", "9"), ToOctal, Backspace])
+}
+
+// Every non-empty sequence of `items`, shortest first, in order within a length.
+def sequences<T>(items: [T]): Unfolded<Int, [T]> => unfold(1, n => (nth(items, n), n + 1))
+
+def nth<T>(items: [T], n: Int): [T] {
+    val k = items.length()
+    mutable val rest = n
+    mutable val seq: [T] = []
+    while rest > 0 {
+        rest -= 1
+        seq = [items[rest % k]] ~ seq
+        rest /= k
+    }
+    seq
+}
+
+def toOctal(n: Int): Int {
+    mutable val result = 0
+    mutable val multiplier = 1
+    mutable val num = n
+    while num > 0 {
+        result += (num % 8) * multiplier
+        num /= 8
+        multiplier *= 10
+    }
+    result
+}
+
+def evaluate(buttons: [Button]): Int => buttons.fold(0, (agg, curr)=>operate(agg, curr))
+
+def operate(number:Int, button: Button):Int => match button {
+    Literal(value) => number * 10 + value
+    Multiply(operand) => number * operand
+    Divide(operand) => number / operand
+    Replace(from, to) => parseInt(String(number).replace(from, to))!
+    ToOctal => toOctal(number)
+    Backspace => number / 10
+}
+
+def part_one(input: [Button]): Int {
+    //compose each literal and operator into groups of 3 and see which numbers we can reach
+    sequences(input)
+        .takeWhile(s=>s.length() <= 3)
+        .map(n => (evaluate(n), ()))
+        .dictionary().keys()
+        .fold(0, (sum, num) => sum + num)
+}
+
+def part_two(input: [Button]): Int {
+    mutable val numbersSeen:Dictionary<Int,Unit> = [:]
+    checkFrom(mutable numbersSeen, 0, input)
+    numbersSeen.keys().fold(0, (sum, num) => sum + num)
+    
+}
+
+def checkFrom(mutable numbersSeen: Dictionary<Int,Unit>, number: Int, buttons: [Button]): Unit {
+    for button in buttons {
+        val num = operate(number, button)
+        if numbersSeen.contains(num) || num > 9999 { continue }
+        numbersSeen[num] = ()
+        checkFrom(mutable numbersSeen, num, buttons)
+    }
+}
+
+test "part 1 example" {
+    expect(part_one(example.parse()) == 4268)
+}
+
+test "part 2 example" {
+    expect(part_two(example.parse()) == 35332647)
+}
