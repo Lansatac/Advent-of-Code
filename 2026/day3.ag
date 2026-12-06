@@ -36,15 +36,18 @@ test "parseGrid example" {
 }
 
 
-def part_one(input: [[GridEntry]]): Int => checkGrid(input)
+def part_one(input: [[GridEntry]]): Int => checkGrid(input, false)
 
-def checkGrid(input: [[GridEntry]]): Int {
+def checkGrid(input: [[GridEntry]], rotate: Bool): Int {
     mutable val boxen = 0
     for boxSize in 1..input.length() {
+        val rotations = if rotate => boxSize else 1
         for topLeftRow in 0..input.length() - boxSize {
             for topLeftCol in 0..input[0].length() - boxSize {
-                if checkBox(input, topLeftRow, topLeftCol, boxSize) {
-                    boxen += 1
+                for rotation in 0..rotations {
+                    if checkBox(input, topLeftRow, topLeftCol, boxSize, rotation) {
+                        boxen += 1
+                    }
                 }
             }
         }
@@ -52,15 +55,14 @@ def checkGrid(input: [[GridEntry]]): Int {
     boxen
 }
 
-def checkBox(input: [[GridEntry]], topLeftRow: Int, topLeftCol: Int, boxSize: Int): Bool {
-    input[topLeftRow][topLeftCol] == Tree
-    && input[topLeftRow + boxSize][topLeftCol] == Tree
-    && input[topLeftRow][topLeftCol + boxSize] == Tree
-    && input[topLeftRow + boxSize][topLeftCol + boxSize] == Tree
-}
+def checkBox(input: [[GridEntry]], topLeftRow: Int, topLeftCol: Int, boxSize: Int, rotation:Int): Bool =>
+       input[topLeftRow][topLeftCol + rotation] == Tree
+    && input[topLeftRow + rotation][topLeftCol + boxSize] == Tree
+    && input[topLeftRow + boxSize][topLeftCol + boxSize - rotation] == Tree
+    && input[topLeftRow + boxSize - rotation][topLeftCol] == Tree
 
 
-def part_two(input: [[GridEntry]]): Int => 0
+def part_two(input: [[GridEntry]]): Int => checkGrid(input, true)
 
 test "example 1" {
     mutable val grid = "#...#\n"
