@@ -1,0 +1,103 @@
+import std.file
+import std.string
+import std.set
+import std.regex
+
+val shovel: String = "SHOVEL"
+val x: String = "X"
+type Instruction(target: String, fact: Fact)
+type Fact = At(pos: Pos) |
+            From(offset: Pos, target: String) |
+            Between(x: String, y: String)
+
+def opString(instruction: Instruction): String => "{instruction.target} is {instruction.fact}"
+def opString(fact:Fact): String => match fact {
+    at:At => "at {at.pos.x},{at.pos.y}"
+    from:From => "{from.offset.x},{from.offset.y} from {from.target}"
+    between:Between => "between {between.x} and {between.y}"
+}
+
+type Pos(x: Int, y: Int)
+
+def opAdd(a:Pos, b:Pos): Pos => Pos(a.x + b.x, a.y + b.y)
+def opSub(a:Pos, b:Pos): Pos => Pos(a.x - b.x, a.y - b.y)
+
+def opString(pos: Pos): String => "({pos.x},{pos.y})"
+
+def main():Unit {
+    val input = readFile("input/day7.txt")!.parse()
+    printl("part one: {part_one(input)}")
+    printl("part two: {part_two(input)}")
+}
+
+type FactTypes = AtFact | FromFact | BetweenFact
+def parse(input: String): [Instruction] {
+    val instruction = regex("^(\\w+) is (.+)")!
+    val factParsers = [AtFact: regex("at (\\d+),(\\d+)")!,
+                       FromFact: regex("\\+?(-?\\d+),\\+?(-?\\d+) from (\\w+)")!,
+                       BetweenFact: regex("between (\\w+) and (\\w+)")!]
+    def int(s: String?): Int => parseInt(s!)!
+    input
+        .lines()
+        .map(line=>{
+            val instructionMatch = line.find(instruction)!
+            val target = instructionMatch[1]!
+            val factString = instructionMatch[2]!
+            val factMatch = factParsers
+                .map(((kind, parser)) => (kind, factString.find(parser)))
+                .filter(((_, parsed))=>parsed is Some(_))
+                .first()!
+            val fact = match factMatch {
+                (AtFact, matched) => At(Pos(int(matched![1]), int(matched![2])))
+                (FromFact, matched) => From(Pos(int(matched![1]), int(matched![2])), matched![3]!)
+                (BetweenFact, matched) => Between(matched![1]!, matched![2]!)
+            }
+            Instruction(target, fact)
+        }).array()
+}
+
+test "parse" {
+    val parseExample =  "A is at 1,1\n"~
+                        "A is +1,-1 from A\n"~
+                        "A is between A and A\n"
+    expect(parseExample.parse() == [Instruction("A", At(Pos(1,1))),
+                                    Instruction("A", From(Pos(1,-1), "A")),
+                                    Instruction("A", Between("A","A"))])
+}
+
+def factMap(instructions: [Instruction]):Dictionary<String, Fact> => instructions.map(i=>(i.target, i.fact)).dictionary()
+
+def solve(fact: Fact, facts:Dictionary<String, Fact>): Pos => match fact {
+    at: At => at.pos
+    from:From => solve(facts[from.target]!, facts) + from.offset
+    between:Between => {
+        val xPos = solve(facts[between.x]!, facts)
+        val yPos = solve(facts[between.y]!, facts)
+        Pos(xPos.x - ((xPos.x - yPos.x) / 2), xPos.y - ((xPos.y - yPos.y) / 2))
+    }
+}
+
+
+def part_one(input: [Instruction]): Pos {
+    mutable val facts = input.factMap()
+    solve(facts[shovel]!, facts)
+}
+def part_two(input: [Instruction]): Pos => Pos(0,0)
+
+val example: String =   "A is at 10606,13707\n"~
+                        "B is +17,-161 from A\n"~
+                        "C is -91,+60 from D\n"~
+                        "E is at 10379,13888\n"~
+                        "G is +0,-0 from H\n"~
+                        "SHOVEL is between F and C\n"~
+                        "F is at 9960,13817\n"~
+                        "D is between E and B\n"
+
+test "part 1 example" {
+    expect(part_one(example.parse()) == Pos(10185, 13797))
+}
+
+
+
+
+
